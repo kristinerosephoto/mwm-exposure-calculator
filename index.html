@@ -1,0 +1,1039 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Equivalent Exposure Calculator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg0: #03060d;
+      --bg1: #070d18;
+      --surface: rgba(10, 14, 24, 0.94);
+      --surface-soft: rgba(17, 24, 39, 0.82);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(77, 217, 192, 0.35);
+      --accent: #4dd9c0;
+      --accent-strong: #6cf0dd;
+      --amber: #f0c040;
+      --text: #f4f6fb;
+      --muted: #8d95a8;
+      --shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'DM Sans', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top, rgba(77, 217, 192, 0.1), transparent 24%),
+        linear-gradient(180deg, #010309, #02040b 16%, #02040b 100%);
+      position: relative;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.16;
+      background-image:
+        radial-gradient(rgba(255,255,255,0.55) 1px, transparent 1px),
+        radial-gradient(rgba(255,255,255,0.28) 1px, transparent 1px);
+      background-size: 18px 18px, 30px 30px;
+      background-position: 0 0, 10px 12px;
+      mix-blend-mode: screen;
+      z-index: 0;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px 20px 32px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .row {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(10, 14, 24, 0.98), rgba(7, 10, 17, 0.96));
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(6px);
+      flex: 1;
+      min-width: 280px;
+    }
+
+    section.card {
+      margin-bottom: 26px;
+    }
+
+    .metric-card {
+      border: 1px solid var(--border);
+      background: rgba(7, 11, 19, 0.82);
+      padding: 18px;
+      border-radius: 16px;
+    }
+
+    .result-box {
+      border: 1px solid var(--border);
+      background: rgba(4, 7, 13, 0.85);
+      padding: 12px 14px;
+      border-radius: 12px;
+      margin-top: 14px;
+    }
+
+    .result-box .label-title { font-size: 0.7rem; margin-bottom: 6px; }
+    .result-box .result-value {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.9rem;
+      color: var(--accent-strong);
+      font-weight: 600;
+      line-height: 1;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      margin-bottom: 14px;
+      color: var(--muted);
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(7, 11, 19, 0.7);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+      margin-top: 6px;
+    }
+
+    input:focus, select:focus, button:focus {
+      outline: none;
+      border-color: var(--border-strong);
+      box-shadow: 0 0 0 2px rgba(77, 217, 192, 0.18);
+    }
+
+    button {
+      background: linear-gradient(90deg, rgba(77,217,192,0.18), rgba(108,240,221,0.12));
+      color: var(--accent-strong);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { opacity: 0.92; }
+
+    .label-title {
+      color: var(--text);
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      font-size: 0.72rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .small {
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .input-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-top: 20px;
+      margin-bottom: 26px;
+    }
+    .input-grid .card { min-width: 0; }
+
+    .kicker {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(77, 217, 192, 0.1);
+      border: 1px solid rgba(77, 217, 192, 0.22);
+      color: var(--accent-strong);
+      font-size: 0.68rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 14px;
+      flex-wrap: nowrap;
+    }
+
+    .section-header > div:first-child {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .section-header .mini-chip {
+      flex: 0 0 auto;
+      align-self: flex-start;
+      max-width: 420px;
+      text-align: right;
+      white-space: normal;
+    }
+
+    .section-title {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.85rem;
+      letter-spacing: 0.03em;
+      color: var(--text);
+      font-weight: 600;
+      line-height: 1.1;
+    }
+
+    .section-title .icon {
+      display: inline-grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      background: rgba(77, 217, 192, 0.12);
+      border: 1px solid rgba(77, 217, 192, 0.28);
+      color: var(--accent);
+      font-size: 0.9rem;
+    }
+
+    .section-copy {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.55;
+      max-width: 720px;
+    }
+
+    .card.hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 28px;
+      padding: 30px 28px;
+    }
+
+    .brand-block h1 {
+      margin: 0;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2.2rem, 7vw, 4rem);
+      letter-spacing: 0.04em;
+      line-height: 0.95;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .brand-block .subtitle {
+      margin: 12px 0 0;
+      color: var(--accent-strong);
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      font-weight: 700;
+    }
+
+    .brand-block .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(77, 217, 192, 0.08);
+      border: 1px solid rgba(77, 217, 192, 0.2);
+      font-size: 0.68rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--accent-strong);
+      font-weight: 700;
+    }
+
+    .hero-copy p {
+      margin: 0;
+      max-width: 440px;
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: 0.98rem;
+    }
+
+    .mini-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(240, 192, 64, 0.12);
+      border: 1px solid rgba(240, 192, 64, 0.24);
+      color: var(--amber);
+      font-size: 0.68rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-weight: 700;
+      max-width: 360px;
+      text-align: right;
+      line-height: 1.4;
+    }
+
+    .result-number {
+      font-family: 'Cormorant Garamond', serif;
+      color: var(--accent-strong);
+      font-size: 2.4rem;
+      font-weight: 600;
+      line-height: 1;
+      margin: 4px 0 8px;
+    }
+
+    .field {
+      margin-bottom: 18px;
+    }
+
+    .field-label {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--text);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .field-help {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+
+    .field select,
+    .field input {
+      margin-top: 0;
+    }
+
+    .footer-note {
+      margin: 36px 0 8px;
+      text-align: center;
+      color: rgba(141,149,168,0.7);
+      font-size: 0.74rem;
+      letter-spacing: 0.04em;
+    }
+
+    @media (max-width: 900px) {
+      .input-grid,
+      .card-grid {
+        grid-template-columns: 1fr;
+      }
+      .card.hero {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+    }
+
+    @media (max-width: 800px) {
+      .section-header {
+        flex-wrap: wrap;
+      }
+      .section-header .mini-chip {
+        text-align: left;
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<main>
+
+  <section class="card hero">
+    <div class="brand-block">
+      <div class="eyebrow">✦ Night field tool</div>
+      <h1>Milky Way Magic</h1>
+      <p class="subtitle">Equivalent Exposure Calculator</p>
+    </div>
+    <div class="hero-copy">
+      <p>Dark mode only, built for quick field decisions. Select your gear and conditions, then let the calculator update instantly with the suggested sky exposure, foreground, equivalent options, and stacking time.</p>
+    </div>
+  </section>
+
+  <div class="input-grid">
+    <div class="card">
+      <div class="section-header">
+        <div>
+          <div class="section-title"><span class="icon">📷</span> Gear Information</div>
+          <p class="section-copy">Enter your camera and lens information below using the controls.</p>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="sensor">Sensor Type</label>
+        <select id="sensor">
+          <option value="ff">Full Frame</option>
+          <option value="apsc">APS-C</option>
+          <option value="m43">Micro 4/3</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="mp">Megapixels</label>
+        <p class="field-help">Enter camera megapixels.</p>
+        <input id="mp" type="number" inputmode="numeric" pattern="[0-9]*" min="12" max="51" step="1" value="24" />
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="focal">Lens Focal Length</label>
+        <input id="focal" type="number" inputmode="numeric" pattern="[0-9]*" min="7" max="50" step="1" value="20" />
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="maxA">Max Aperture</label>
+        <select id="maxA">
+          <option>1.2</option>
+          <option>1.4</option>
+          <option>1.6</option>
+          <option>1.8</option>
+          <option>2</option>
+          <option>2.2</option>
+          <option>2.5</option>
+          <option selected>2.8</option>
+          <option>3.2</option>
+          <option>3.5</option>
+          <option>4</option>
+          <option>4.5</option>
+          <option>5</option>
+          <option>5.6</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-header">
+        <div>
+          <div class="section-title"><span class="icon">🎛️</span> Parameter Variables</div>
+          <p class="section-copy">Use these parameters to customize your final equivalent exposure.</p>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="trailRule">Star Trailing</label>
+        <p class="field-help">The 500 rule is a good starting point, but may be too long of a shutter speed for higher-megapixel cameras. NPF gives sharper stars but may be too short a shutter speed and cut out signal; Intermediate is a compromise between the two.</p>
+        <select id="trailRule">
+          <option value="500">500 Rule</option>
+          <option value="intermediate">Intermediate</option>
+          <option value="npf">NPF Rule</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="lp">Light Pollution</label>
+        <p class="field-help">Enter the expected amount of light pollution at your scene. Bortle values are approximate: None: 1-2, Low: 3-4, Medium: 4-5, High: 5-6.</p>
+        <select id="lp">
+          <option value="none">None</option>
+          <option value="low">Low</option>
+          <option value="med">Medium</option>
+          <option value="high">High</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="aberr">Lens Aberrations</label>
+        <p class="field-help">If your lens needs to be stopped down in order to be sharper, enter that here to see how it affects your exposure.</p>
+        <select id="aberr">
+          <option value="0">Wide Open</option>
+          <option value="0.333">1/3 stop</option>
+          <option value="0.667">2/3 stop</option>
+          <option value="1">1 stop</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="section-header">
+      <div>
+        <div class="section-title"><span class="icon">📸</span> Suggested Exposure</div>
+        <p class="section-copy">This is the suggested exposure built from the base exposure for your sensor type and the variable parameters that are inputted above.</p>
+      </div>
+      <div class="mini-chip" id="suggestedParamSummary">Live update</div>
+    </div>
+
+      <div class="card-grid">
+        <div class="metric-card">
+          <div class="label-title">Aperture</div>
+          <div class="result-number" id="suggestedAperture">f/3.5</div>
+          <div class="small">Lens choice + Aberration stop-down</div>
+        </div>
+        <div class="metric-card">
+          <div class="label-title">Shutter Speed</div>
+          <div class="result-number" id="suggestedShutter">10s</div>
+          <div class="small">Star trailing preference</div>
+        </div>
+        <div class="metric-card">
+          <div class="label-title">ISO</div>
+          <div class="result-number" id="suggestedISO">3200</div>
+          <div class="small">Adjusted for Light Pollution, rounded to nearest whole ISO</div>
+        </div>
+      </div>
+
+      <div class="small" style="margin-top:16px">Raw Shutter: <span id="rawShutter">0.00</span></div>
+  </section>
+
+  <section class="card">
+    <div class="section-header">
+      <div>
+        <div class="section-title"><span class="icon">⇄</span> Equivalent Exposures</div>
+        <p class="section-copy">Fix two values and solve the third using the same exposure math as the suggested setting. These equivalent exposures are based on the Suggested Exposure above.</p>
+      </div>
+    </div>
+      <div class="card-grid">
+        <div class="metric-card">
+          <div class="label-title">Calculate Shutter Speed</div>
+          <div class="small" style="margin-bottom:8px">ISO</div>
+          <select id="eqISO_Shutter"></select>
+          <div class="small" style="margin:14px 0 8px">Aperture</div>
+          <select id="eqA_Shutter"></select>
+          <div class="result-box" aria-hidden="false">
+            <div class="label-title">Shutter Speed</div>
+            <div id="eqResultShutter" class="result-value">—</div>
+          </div>
+        </div>
+
+        <div class="metric-card">
+          <div class="label-title">Calculate Aperture</div>
+          <div class="small" style="margin-bottom:8px">ISO</div>
+          <select id="eqISO_Aperture"></select>
+          <div class="small" style="margin:14px 0 8px">Shutter Speed</div>
+          <select id="eqShutter_Aperture"></select>
+          <div class="result-box" aria-hidden="false">
+            <div class="label-title">Aperture</div>
+            <div id="eqResultAperture" class="result-value">—</div>
+          </div>
+        </div>
+
+        <div class="metric-card">
+          <div class="label-title">Calculate ISO</div>
+          <div class="small" style="margin-bottom:8px">Shutter Speed</div>
+          <select id="eqShutter_ISO"></select>
+          <div class="small" style="margin:14px 0 8px">Aperture</div>
+          <select id="eqA_ISO"></select>
+          <div class="result-box" aria-hidden="false">
+            <div class="label-title">ISO</div>
+            <div id="eqResultISO" class="result-value">—</div>
+          </div>
+        </div>
+      </div>
+  </section>
+
+  <section class="card">
+    <div class="section-header">
+      <div>
+        <div class="section-title"><span class="icon">🌄</span> Starlight Foreground Exposure</div>
+        <p class="section-copy">Foreground exposure is based on the selected light pollution level. Darker skies need more foreground exposure time, while brighter skies need less.</p>
+      </div>
+    </div>
+
+      <div class="card-grid">
+        <div class="metric-card">
+          <div class="label-title">Aperture</div>
+          <div class="result-number" id="foregroundAperture">—</div>
+          <div class="small">Same aperture as the suggested exposure</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="label-title">Shutter Speed</div>
+          <div class="result-number" id="foregroundShutter">—</div>
+          <div class="small" id="foregroundShutterNote">Based on selected light pollution</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="label-title">ISO</div>
+          <div class="result-number" id="foregroundISO">—</div>
+          <div class="small">Same ISO as the suggested exposure</div>
+        </div>
+      </div>
+  </section>
+
+  <section class="card">
+    <div class="section-header">
+      <div>
+        <div class="section-title"><span class="icon">📊</span> Stacking Calculator</div>
+        <p class="section-copy">Calculate the total shooting time for a stacked sky exposure using the current suggested shutter speed.</p>
+      </div>
+    </div>
+
+      <div class="card-grid">
+        <div class="metric-card">
+          <div class="label-title">Stack Settings</div>
+
+          <label>Number of Exposures
+            <select id="photoCount">
+              <option value="5">5</option>
+              <option value="6">6</option>
+              <option value="7">7</option>
+              <option value="8">8</option>
+              <option value="9">9</option>
+              <option value="10" selected>10</option>
+              <option value="11">11</option>
+              <option value="12">12</option>
+              <option value="13">13</option>
+              <option value="14">14</option>
+              <option value="15">15</option>
+            </select>
+          </label>
+
+          <label>Interval Time
+            <select id="intervalTime">
+              <option value="1">1 second</option>
+              <option value="2" selected>2 seconds</option>
+              <option value="3">3 seconds</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="metric-card">
+          <div class="label-title">Total Shooting Time</div>
+          <div class="result-number" id="stackingTotal">—</div>
+          <div class="small">Calculated as (# exposures × shutter) + (# exposures × interval)</div>
+        </div>
+      </div>
+  </section>
+
+  <div class="footer-note">© Kristine Rose Photography — For Milky Way Magic students only. Not for redistribution.</div>
+
+</main>
+
+  <script>
+  window.calculatorScriptLoaded = true;
+  /* Standard 1/3-stop aperture values */
+  const AP_LIST = [1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.5, 2.8, 3.2, 3.5, 4.0, 4.5, 5.0, 5.6];
+
+  /* Exact full-second shutter speeds requested by the user */
+  const SHUTTER_LIST = [
+    1,1.3,1.6,2,2.5,3.2,4,5,6,8,10,13,15,20,25,30,40,50,60,80,100,120,150,190,240,320,400,480,600,720,900
+  ];
+
+  const ISO_LIST = [100,200,400,800,1600,3200,6400,12800,25600,51200,102400,204800];
+
+  function roundDownAperture(val){ let best = AP_LIST[0]; for(const a of AP_LIST){ if(a<=val+1e-6) best=a; else break; } return Number(best.toFixed(3)); }
+  function roundDownShutter(val){ let best = SHUTTER_LIST[0]; for(const s of SHUTTER_LIST){ if(s<=val+1e-9) best=s; else break; } return best; }
+
+  function isBelowRange(value, list){ return value < list[0] - 1e-9; }
+  function isAboveRange(value, list){ return value > list[list.length-1] + 1e-9; }
+  function isOutOfRange(value, list){ return isBelowRange(value, list) || isAboveRange(value, list); }
+  // Final ISO rounding: round to nearest ISO step using 50% cutoff.
+  // If value is exactly at the 50% midpoint, choose the lower ISO (round down).
+  function roundFinalISO(val){
+    if(val <= ISO_LIST[0]) return ISO_LIST[0];
+    for(let i=0;i<ISO_LIST.length-1;i++){
+      const low = ISO_LIST[i];
+      const high = ISO_LIST[i+1];
+      if(val <= low) return low;
+      if(val > low && val <= high){
+        const midpoint = (low + high) / 2;
+        return (val > midpoint) ? high : low; // > midpoint => round up, else round down
+      }
+    }
+    return ISO_LIST[ISO_LIST.length-1];
+  }
+
+  const SENSOR_BASE = { ff: {t:30, f:2.8, iso:3200, width_mm:36}, apsc: {t:30, f:2.8, iso:4800, width_mm:23.5}, m43: {t:30, f:2.0, iso:3200, width_mm:17.3} };
+  const SENSOR_LABELS = { ff: 'Full Frame', apsc: 'APS-C', m43: 'Micro 4/3' };
+  const LP_ISO_REDUCE = { none:0, low:1, med:2, high:3 };
+  const LP_FG_STOPS = { none:4, low:3, med:2, high:1 };
+
+  function shutter500(focal, crop){ return 500 / (focal * crop); }
+  function shutterNPF(aperture, pixelPitch_um, focal, crop){ const effectiveFocal = focal * crop; return (35 * aperture + 30 * pixelPitch_um) / effectiveFocal; }
+  function estimatePixelPitch(sensorWidth_mm, mp){ const totalPixels = mp * 1e6; const width_px = Math.sqrt(totalPixels * 3 / 2); const pitch_mm = sensorWidth_mm / width_px; return pitch_mm * 1000; }
+
+  function calculateExposure({sensor, maxAperture, aberr, focal, rule, mp, lp, trailOffset}){
+    const s = SENSOR_BASE[sensor];
+    const crop = sensor==='ff' ? 1 : (sensor==='apsc' ? 1.5 : 2);
+    const maxA = roundDownAperture(maxAperture);
+    const idx = AP_LIST.reduce((bestIdx, v, ci) => (Math.abs(v - maxA) < Math.abs(AP_LIST[bestIdx] - maxA) ? ci : bestIdx), 0);
+    const steps = Math.round(aberr / (1/3));
+    const targetIdx = idx + steps;
+    const apertureOutOfRange = targetIdx < 0 || targetIdx >= AP_LIST.length;
+    const shutterAperture = maxA;
+    const finalAperture = apertureOutOfRange ? null : AP_LIST[targetIdx];
+
+    const pixelPitch_um = estimatePixelPitch(s.width_mm, mp);
+    const s500 = shutter500(focal, crop);
+    const snpfRaw = shutterNPF(shutterAperture, pixelPitch_um, focal, crop);
+    const snpf = Math.min(snpfRaw, s500);
+    let shutterRaw;
+    if(rule==='500'){ shutterRaw = s500; }
+    else if(rule==='npf'){ shutterRaw = snpf; }
+    else { shutterRaw = (s500 + snpf) / 2; }
+
+    shutterRaw *= Math.pow(Math.pow(2,1/3), trailOffset / (1/3));
+    const shutterOutOfRange = isOutOfRange(shutterRaw, SHUTTER_LIST);
+    const shutter = shutterOutOfRange ? null : roundDownShutter(shutterRaw);
+
+    let isoNeeded = null;
+    let isoAfterLP = null;
+    let isoRounded = null;
+    let isoOutOfRange = false;
+    if(apertureOutOfRange || shutterOutOfRange){
+      isoOutOfRange = true;
+    } else {
+      isoNeeded = s.iso * (s.t / shutter) * (Math.pow(finalAperture,2) / Math.pow(s.f,2));
+      const reduceStops = LP_ISO_REDUCE[lp] || 0;
+      isoAfterLP = isoNeeded / Math.pow(2, reduceStops);
+      if(isOutOfRange(isoAfterLP, ISO_LIST)){
+        isoOutOfRange = true;
+      } else {
+        isoRounded = roundFinalISO(isoAfterLP);
+      }
+    }
+
+    return { aperture: finalAperture, apertureOutOfRange, shutter, shutterRaw, shutterOutOfRange, isoNeeded, isoAfterLP, isoRounded, isoOutOfRange, sensor, focal, crop, pixelPitch_um };
+  }
+
+  function clampNumberInput(id, min, max, fallback){
+    const el = document.getElementById(id);
+    if(!el) return fallback;
+    let value = parseFloat(el.value);
+    if(!Number.isFinite(value)) value = fallback;
+    value = Math.round(value);
+    if(value < min) value = min;
+    if(value > max) value = max;
+    el.value = value;
+    return value;
+  }
+
+  function readClampedNumberInput(id, min, max, fallback){
+    const el = document.getElementById(id);
+    if(!el) return fallback;
+    let value = parseFloat(el.value);
+    if(!Number.isFinite(value)) value = fallback;
+    value = Math.round(value);
+    if(value < min) value = min;
+    if(value > max) value = max;
+    return value;
+  }
+
+  function computeSuggested(){
+    const sensor = document.getElementById('sensor').value;
+    const maxA = parseFloat(document.getElementById('maxA').value) || 2.8;
+    const aberr = parseFloat(document.getElementById('aberr').value) || 0;
+    const focal = readClampedNumberInput('focal', 7, 50, 20);
+    const rule = document.getElementById('trailRule').value;
+    const mp = readClampedNumberInput('mp', 12, 51, 24);
+    const lp = document.getElementById('lp').value;
+    const trailOffset = 0;
+    return calculateExposure({sensor, maxAperture:maxA, aberr, focal, rule, mp, lp, trailOffset});
+  }
+
+  function formatShutterLabel(s){ return `${Number.isInteger(s) ? s : s.toFixed(1)}s`; }
+
+  function formatShutter(s){ if(s == null) return 'Out of range'; if(s < 1) return `${s.toFixed(3)}s`; return `${Number.isInteger(s) ? s : s.toFixed(1)}s`; }
+  function formatShutterSeconds(s){ if(s<1) return `${s.toFixed(2)}s`; return `${Number.isInteger(s) ? s : s.toFixed(1)}s`; }
+
+  function populateSelect(id, values, labelFn){
+    const select = document.getElementById(id);
+    if(!select) return;
+    select.innerHTML = values.map(v => `<option value="${v}">${labelFn ? labelFn(v) : v}</option>`).join('');
+  }
+
+  function populateEquivalentInputs(){
+    populateSelect('eqISO_Shutter', ISO_LIST, v => `ISO ${v}`);
+    populateSelect('eqISO_Aperture', ISO_LIST, v => `ISO ${v}`);
+    populateSelect('eqA_Shutter', AP_LIST, v => `f/${v}`);
+    populateSelect('eqA_ISO', AP_LIST, v => `f/${v}`);
+    populateSelect('eqShutter_Aperture', SHUTTER_LIST, formatShutterLabel);
+    populateSelect('eqShutter_ISO', SHUTTER_LIST, formatShutterLabel);
+  }
+
+  function getSelectedText(id, fallback){
+    var el = document.getElementById(id);
+    if(!el) return fallback;
+    if(el.selectedOptions && el.selectedOptions.length > 0){
+      return el.selectedOptions[0].textContent;
+    }
+    if(el.options && el.selectedIndex >= 0 && el.options[el.selectedIndex]){
+      return el.options[el.selectedIndex].textContent;
+    }
+    return fallback;
+  }
+
+  function safeUpdateSuggestedUI(){
+    try {
+      updateSuggestedUI();
+    } catch(error){
+      if(typeof console !== 'undefined' && console.error){ console.error('Calculator update failed:', error); }
+    }
+  }
+
+  function updateSuggestedUI(){
+    const out = computeSuggested();
+    const lp = document.getElementById('lp').value;
+    const lpLabel = getSelectedText('lp', 'None');
+    const trailLabel = getSelectedText('trailRule', '500 Rule');
+    const aberrLabel = getSelectedText('aberr', 'Wide Open');
+    const lpRange = lp === 'none' ? '1-2' : lp === 'low' ? '3-4' : lp === 'med' ? '4-5' : '5-6';
+    const sensorLabel = SENSOR_LABELS[document.getElementById('sensor').value] || getSelectedText('sensor', 'Full Frame');
+    document.getElementById('suggestedParamSummary').textContent = `${sensorLabel} • ${trailLabel} • ${document.getElementById('mp').value}mp • ${lpLabel} (${lpRange}) • ${aberrLabel}`;
+    document.getElementById('suggestedAperture').textContent = out.apertureOutOfRange ? 'Out of range' : `f/${out.aperture.toFixed(1)}`;
+    document.getElementById('suggestedShutter').textContent = out.shutterOutOfRange ? 'Out of range' : formatShutter(out.shutter);
+    document.getElementById('suggestedISO').textContent = out.isoOutOfRange ? 'Out of range' : Math.round(out.isoRounded);
+    document.getElementById('rawShutter').textContent = out.shutterRaw.toFixed(2);
+    const rawISOEl = document.getElementById('rawISO');
+    if(rawISOEl) rawISOEl.textContent = out.isoNeeded == null ? '—' : Math.round(out.isoNeeded);
+    // Refresh dependent panels
+    try {
+      updateEqShutter();
+      updateEqAperture();
+      updateEqISO();
+      updateForegroundExposure();
+      updateStacking();
+    } catch(e) {}
+  }
+
+  function findNearestValueInList(list, targetValue){
+    let closest = list[0];
+    let bestDistance = Math.abs(targetValue - closest);
+    for(const value of list){
+      const distance = Math.abs(value - targetValue);
+      if(distance < bestDistance){ bestDistance = distance; closest = value; }
+      else if(distance === bestDistance && value < closest){ closest = value; }
+    }
+    return closest;
+  }
+
+  function updateForegroundExposure(){
+    const s = computeSuggested();
+    const apertureEl = document.getElementById('foregroundAperture');
+    const shutterEl = document.getElementById('foregroundShutter');
+    const isoEl = document.getElementById('foregroundISO');
+    const shutterNoteEl = document.getElementById('foregroundShutterNote');
+    if(!apertureEl || !shutterEl || !isoEl) return;
+
+    if(
+      s.apertureOutOfRange ||
+      s.shutterOutOfRange ||
+      s.isoOutOfRange ||
+      s.aperture == null ||
+      s.shutter == null ||
+      s.isoRounded == null
+    ){
+      apertureEl.textContent = 'Out of range';
+      shutterEl.textContent = 'Out of range';
+      isoEl.textContent = 'Out of range';
+      if(shutterNoteEl){ shutterNoteEl.textContent = 'Foreground exposure cannot be calculated from an out-of-range suggested exposure'; }
+      return;
+    }
+
+    const lp = document.getElementById('lp').value;
+    const foregroundStops = (LP_FG_STOPS[lp] !== undefined && LP_FG_STOPS[lp] !== null) ? LP_FG_STOPS[lp] : 3;
+    const foregroundShutterRaw = s.shutter * Math.pow(2, foregroundStops);
+
+    apertureEl.textContent = `f/${s.aperture.toFixed(1)}`;
+    isoEl.textContent = Math.round(s.isoRounded).toLocaleString();
+
+    if(isOutOfRange(foregroundShutterRaw, SHUTTER_LIST)){
+      shutterEl.textContent = 'Out of range';
+    } else {
+      const foregroundShutter = findNearestValueInList(SHUTTER_LIST, foregroundShutterRaw);
+      shutterEl.textContent = formatShutter(foregroundShutter);
+    }
+
+    if(shutterNoteEl){
+      shutterNoteEl.textContent = `${foregroundStops} ${foregroundStops === 1 ? 'stop' : 'stops'} more light than the sky exposure`;
+    }
+  }
+
+  function formatDuration(totalSeconds){
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = Math.round(totalSeconds % 60);
+    return `${minutes} min ${seconds} sec`;
+  }
+
+  function updateStacking(){
+    const s = computeSuggested();
+    const totalEl = document.getElementById('stackingTotal');
+    if(!totalEl) return;
+
+    var photoCountEl = document.getElementById('photoCount');
+    var intervalTimeEl = document.getElementById('intervalTime');
+    var photoCount = parseInt(photoCountEl ? photoCountEl.value : '10', 10);
+    var intervalSeconds = parseInt(intervalTimeEl ? intervalTimeEl.value : '2', 10);
+
+    if(
+      s.shutterOutOfRange ||
+      s.shutter == null ||
+      !Number.isFinite(photoCount) ||
+      !Number.isFinite(intervalSeconds)
+    ){
+      totalEl.textContent = 'Out of range';
+      return;
+    }
+
+    const totalSeconds = (photoCount * s.shutter) + (photoCount * intervalSeconds);
+    totalEl.textContent = formatDuration(totalSeconds);
+  }
+
+  // Delegated live-update listeners (mobile-safe)
+  var liveUpdateIds = {
+    sensor: true,
+    maxA: true,
+    aberr: true,
+    focal: true,
+    trailRule: true,
+    mp: true,
+    lp: true,
+    photoCount: true,
+    intervalTime: true
+  };
+
+  function shouldLiveUpdate(target){
+    return target && target.id && liveUpdateIds[target.id];
+  }
+
+  document.addEventListener('input', function(event){
+    if(shouldLiveUpdate(event.target)){ safeUpdateSuggestedUI(); }
+  }, true);
+
+  document.addEventListener('change', function(event){
+    if(shouldLiveUpdate(event.target)){ safeUpdateSuggestedUI(); }
+  }, true);
+
+  document.addEventListener('focusout', function(event){
+    if(shouldLiveUpdate(event.target)){ safeUpdateSuggestedUI(); }
+  }, true);
+
+  document.addEventListener('touchend', function(event){
+    if(shouldLiveUpdate(event.target)){ setTimeout(safeUpdateSuggestedUI, 50); }
+  }, true);
+
+  document.addEventListener('pointerup', function(event){
+    if(shouldLiveUpdate(event.target)){ setTimeout(safeUpdateSuggestedUI, 50); }
+  }, true);
+
+  function setupValidatedNumberInput(id, min, max, fallback){
+    var el = document.getElementById(id);
+    if(!el) return;
+    function clampAndUpdate(){
+      clampNumberInput(id, min, max, fallback);
+      safeUpdateSuggestedUI();
+    }
+    el.addEventListener('blur', clampAndUpdate);
+    el.addEventListener('change', clampAndUpdate);
+    el.addEventListener('focusout', clampAndUpdate);
+    el.addEventListener('keydown', function(event){
+      if(event.key === 'Enter'){
+        clampAndUpdate();
+        el.blur();
+      }
+    });
+  }
+
+  setupValidatedNumberInput('mp', 12, 51, 24);
+  setupValidatedNumberInput('focal', 7, 50, 20);
+
+  function suggestedHasOutOfRange(s){ return s.apertureOutOfRange || s.shutterOutOfRange || s.isoOutOfRange; }
+
+  function updateEqShutter(){
+    const a = parseFloat(document.getElementById('eqA_Shutter').value) || 2.8;
+    const iso = parseFloat(document.getElementById('eqISO_Shutter').value) || 3200;
+    const s = computeSuggested();
+    if(suggestedHasOutOfRange(s)){ document.getElementById('eqResultShutter').textContent = 'Out of range'; return; }
+    const tTarget = s.shutter; const fTarget = s.aperture; const isoTarget = Math.round(s.isoRounded);
+    const tNew = tTarget * (isoTarget / iso) * (Math.pow(a,2) / Math.pow(fTarget,2));
+    if(isOutOfRange(tNew, SHUTTER_LIST)){ document.getElementById('eqResultShutter').textContent = 'Out of range'; return; }
+    const tNewRounded = roundDownShutter(tNew);
+    document.getElementById('eqResultShutter').textContent = formatShutter(tNewRounded);
+  }
+
+  function updateEqAperture(){
+    const iso = parseFloat(document.getElementById('eqISO_Aperture').value) || 3200;
+    const shutter = parseFloat(document.getElementById('eqShutter_Aperture').value) || 30;
+    const s = computeSuggested();
+    if(suggestedHasOutOfRange(s)){ document.getElementById('eqResultAperture').textContent = 'Out of range'; return; }
+    const tTarget = s.shutter; const fTarget = s.aperture; const isoTarget = Math.round(s.isoRounded);
+    const a2 = Math.pow(fTarget,2) * (shutter / tTarget) * (iso / isoTarget);
+    const a = Math.sqrt(Math.max(1e-9, a2));
+    if(isOutOfRange(a, AP_LIST)){ document.getElementById('eqResultAperture').textContent = 'Out of range'; return; }
+    const nearest = AP_LIST.reduce((best,v)=> Math.abs(v-a) < Math.abs(best-a) ? v : best, AP_LIST[0]);
+    document.getElementById('eqResultAperture').textContent = `f/${nearest.toFixed(1)}`;
+  }
+
+  function updateEqISO(){
+    const a = parseFloat(document.getElementById('eqA_ISO').value) || 2.8;
+    const shutter = parseFloat(document.getElementById('eqShutter_ISO').value) || 30;
+    const s = computeSuggested();
+    if(suggestedHasOutOfRange(s)){ document.getElementById('eqResultISO').textContent = 'Out of range'; return; }
+    const tTarget = s.shutter; const fTarget = s.aperture; const isoTarget = Math.round(s.isoRounded);
+    const isoNew = isoTarget * (Math.pow(a,2) / Math.pow(fTarget,2)) * (tTarget / shutter);
+    if(isOutOfRange(isoNew, ISO_LIST)){ document.getElementById('eqResultISO').textContent = 'Out of range'; return; }
+    const isoRounded = roundFinalISO(isoNew);
+    document.getElementById('eqResultISO').textContent = `${isoRounded}`;
+  }
+
+  // Wire up auto-update listeners for equivalent calculators
+  const eqListeners = [
+    ['eqA_Shutter','input', updateEqShutter], ['eqA_Shutter','change', updateEqShutter], ['eqISO_Shutter','input', updateEqShutter], ['eqISO_Shutter','change', updateEqShutter],
+    ['eqISO_Aperture','input', updateEqAperture], ['eqISO_Aperture','change', updateEqAperture], ['eqShutter_Aperture','input', updateEqAperture], ['eqShutter_Aperture','change', updateEqAperture],
+    ['eqShutter_ISO','input', updateEqISO], ['eqShutter_ISO','change', updateEqISO], ['eqA_ISO','input', updateEqISO], ['eqA_ISO','change', updateEqISO]
+  ];
+  for(const [id,ev,fn] of eqListeners){ const el=document.getElementById(id); if(el) el.addEventListener(ev,fn); }
+
+  function initializeCalculator(){
+    try {
+      populateEquivalentInputs();
+      safeUpdateSuggestedUI();
+      updateEqShutter();
+      updateEqAperture();
+      updateEqISO();
+      updateForegroundExposure();
+      updateStacking();
+      window.calculatorInitialized = true;
+    } catch(error){
+      if(typeof console !== 'undefined' && console.error){ console.error('Initial calculator render failed:', error); }
+    }
+  }
+
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', initializeCalculator);
+  } else {
+    initializeCalculator();
+  }
+
+  window.addEventListener('pageshow', function(){
+    safeUpdateSuggestedUI();
+  });
+  </script>
+
+</body>
+</html>
